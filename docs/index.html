@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>asr2srt — 音频转 SRT 字幕工具</title>
+<meta name="description" content="通过 FunASR (Paraformer + VAD + 标点恢复) 将音频文件转为带时间轴的中文字幕。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f14;
+  --surface: #181820;
+  --surface-hover: #20202e;
+  --border: #282838;
+  --border-active: #3a3a58;
+  --text: #e2e2ee;
+  --text-dim: #8888a0;
+  --text-muted: #5c5c74;
+  --accent: #5ba0d8;
+  --accent-deep: #3a7ab0;
+  --accent-glow: rgba(91,160,216,0.15);
+  --success: #4aa86a;
+  --wave: #7ac0e8;
+  --radius: 8px;
+  --radius-lg: 16px;
+  --font-display: 'Noto Serif SC', serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;z-index:-1;opacity:0.03;background:radial-gradient(ellipse 60% 40% at 50% 30%,rgba(91,160,216,0.06),transparent 70%)}
+.container{max-width:820px;margin:0 auto;padding:0 28px}
+.hero{padding:120px 0 64px}
+.hero-badge{font-family:var(--font-mono);font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:24px;animation:fadeUp .7s .1s both}
+.hero h1{font-family:var(--font-display);font-size:clamp(36px,5vw,56px);font-weight:700;line-height:1.15;color:var(--text);margin-bottom:20px;animation:fadeUp .7s .2s both}
+.hero h1 .hl{color:var(--accent)}
+.hero-desc{font-size:17px;font-weight:300;color:var(--text-dim);max-width:520px;line-height:1.7;margin-bottom:36px;animation:fadeUp .7s .3s both}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;animation:fadeUp .7s .4s both}
+.btn{font-size:14px;font-weight:500;letter-spacing:.3px;padding:12px 28px;border-radius:var(--radius);text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .25s}
+.btn-primary{background:var(--accent);color:var(--bg);border:none}.btn-primary:hover{background:var(--accent-deep);transform:translateY(-1px);box-shadow:0 4px 20px var(--accent-glow)}
+.btn-secondary{background:transparent;color:var(--text-dim);border:1px solid var(--border)}.btn-secondary:hover{border-color:var(--border-active);color:var(--text)}
+.section{padding:64px 0;border-top:1px solid var(--border)}
+.section-label{font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px}
+.section h2{font-family:var(--font-display);font-size:clamp(22px,3vw,32px);font-weight:600;color:var(--text);margin-bottom:8px;line-height:1.3}
+.section h2 + p{font-size:15px;color:var(--text-dim);margin-bottom:32px;font-weight:300}
+.install-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-bottom:20px;overflow-x:auto}
+.install-box .prompt{font-family:var(--font-mono);font-size:13px;color:var(--success);user-select:none;margin-right:8px}
+.install-box code{font-family:var(--font-mono);font-size:13px;color:var(--text);line-height:1.8;white-space:pre-wrap;word-break:break-all}
+.features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:32px 0}
+.fcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 24px;transition:border-color .3s,transform .3s}
+.fcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+.fcard-icon{font-size:24px;margin-bottom:12px}
+.fcard h3{font-family:var(--font-display);font-size:16px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.fcard p{font-size:13px;color:var(--text-dim);line-height:1.6;font-weight:300}
+.usage-steps{counter-reset:step;list-style:none;padding:0}
+.usage-steps li{position:relative;padding:0 0 24px 36px;font-size:14px;color:var(--text-dim);line-height:1.6}
+.usage-steps li:last-child{padding-bottom:0}
+.usage-steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:2px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);border-radius:50%;font-family:var(--font-mono);font-size:11px;color:var(--accent)}
+.usage-steps li code{font-family:var(--font-mono);font-size:12px;background:rgba(91,160,216,.08);color:var(--accent);padding:2px 6px;border-radius:3px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.22,.61,.36,1),transform .7s cubic-bezier(.22,.61,.36,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@media(max-width:640px){.features-grid{grid-template-columns:1fr}.hero{padding:80px 0 40px}.hero h1{font-size:30px}.section{padding:40px 0}}
+footer{padding:40px 0;text-align:center;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="hero">
+    <div class="hero-badge">FunASR · CLI</div>
+    <h1>音频转<span class="hl">SRT</span> 字幕</h1>
+    <p class="hero-desc">通过 FunASR API (Paraformer + VAD + 标点恢复) 将音频文件转为带时间轴的中文字幕。一行命令，直接输出 SRT 文件。</p>
+    <div class="hero-actions">
+      <a href="https://github.com/yinguobing/asr2srt" class="btn btn-primary">GitHub →</a>
+      <a href="#usage" class="btn btn-secondary">使用说明</a>
+    </div>
+  </header>
+
+  <section class="section reveal" id="usage">
+    <div class="section-label">快速开始</div>
+    <h2>安装与使用</h2>
+    <p>确保 FunASR API 在 localhost:8000 运行，然后：</p>
+    <div class="install-box">
+      <code><span class="prompt">$</span> git clone https://github.com/yinguobing/asr2srt.git
+<span class="prompt">$</span> cd asr2srt
+<span class="prompt">$</span> python3 asr2srt.py speech.wav -o speech.srt</code>
+    </div>
+    <div class="install-box">
+      <code><span class="prompt">$</span> python3 asr2srt.py speech.wav -o speech.srt --merge --max-chars 25</code>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="section-label">功能</div>
+    <h2>智能合并管线</h2>
+    <p>不止是 ASR 转写，还包含一套完整的后处理策略</p>
+    <div class="features-grid">
+      <div class="fcard"><div class="fcard-icon">🎯</div><h3>标点保护</h3><p>句号/问号/感叹号结尾的句子强制独立成条，不做合并。</p></div>
+      <div class="fcard"><div class="fcard-icon">✂️</div><h3>长句分割</h3><p>超过阈值的无标点句子，按语义关键词（但是、因此、首先等）自动切分。</p></div>
+      <div class="fcard"><div class="fcard-icon">🔀</div><h3>过渡词修正</h3><p>被 VAD 单独切出的过渡词（首先、其次等），合并后自动从句尾移到下句开头。</p></div>
+      <div class="fcard"><div class="fcard-icon">📏</div><h3>可调参数</h3><p>最短字符数、最短时长、分割阈值全部可配，适应不同内容类型。</p></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="section-label">管道</div>
+    <h2>处理管线</h2>
+    <ol class="usage-steps">
+      <li><code>FunASR API</code> — Paraformer + VAD + 标点恢复，返回带字级时间戳的原始语句</li>
+      <li><code>长句分割</code> — 按语义关键词二次分割过长无标点句子（可选）</li>
+      <li><code>智能合并</code> — 短句按长度/时长合并，终止标点处硬分割</li>
+      <li><code>过渡词修正</code> — 被吞到句尾的过渡词移回下一句开头</li>
+      <li><code>SRT 输出</code> — 标准 SRT 格式，可直接导入剪辑软件</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p><a href="/">yinguobing.com</a> · <a href="https://github.com/yinguobing/asr2srt">github.com/yinguobing/asr2srt</a></p>
+  </footer>
+</div>
+<script>
+const o=new IntersectionObserver(e=>{e.forEach(e=>{e.isIntersecting&&e.target.classList.add("visible")})},{threshold:.1});
+document.querySelectorAll(".reveal").forEach(e=>o.observe(e))
+</script>
+</body>
+</html>
