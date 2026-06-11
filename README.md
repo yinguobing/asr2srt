@@ -4,15 +4,31 @@
 
 ## 依赖
 
-- Docker 容器 `funasr-api:local`（GPU 加速）
+- Docker（GPU 加速，需 CUDA + nvidia-docker）
 - 音频文件格式：wav / mp3 / m4a
 
-## 安装
+## 快速开始
+
+### 1. 构建 FunASR API 容器
 
 ```bash
-git clone https://github.com/yinguobing/asr2srt.git
-cd asr2srt
+cd docker
+docker compose build
+docker compose up -d
+```
+
+首次启动会自动下载模型（～2GB），等待约 1-2 分钟后健康检查通过即可使用。
+
+### 2. 安装脚本依赖
+
+```bash
 pip install requests
+```
+
+### 3. 生成字幕
+
+```bash
+python3 asr2srt.py speech.wav -o speech.srt
 ```
 
 ## 用法
@@ -33,8 +49,9 @@ python3 asr2srt.py speech.wav -o speech.srt --merge --verbose
 
 ## 工作流程
 
-1. 调用 FunASR API 进行语音识别（Paraformer + VAD + 标点恢复）
-2. 可选合并处理管线：
+1. 构建并启动 Docker 容器，运行修改版 FunASR API Server（已修复时间戳输出）
+2. 调用 FunASR API 进行语音识别（Paraformer + VAD + 标点恢复）
+3. 可选合并处理管线：
    - **长句二次分割**：按关键词分割过长句子
    - **智能合并**：短句按长度/时长合并，终止标点处硬分割
    - **过渡词修正**：将句尾过渡词移至下一句开头

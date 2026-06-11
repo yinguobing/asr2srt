@@ -1,0 +1,27 @@
+services:
+  funasr-api:
+    build:
+      context: .
+    image: funasr-api:local
+    container_name: funasr
+    ports:
+      - "${FUNASR_HOST_PORT:-8000}:8000"
+    environment:
+      FUNASR_PORT: "8000"
+      FUNASR_DEVICE: "${FUNASR_DEVICE:-cuda}"
+      FUNASR_MODEL: "${FUNASR_MODEL:-sensevoice}"
+    volumes:
+      - funasr-cache:/root/.cache          # 模型缓存，避免重复下载
+      - /tmp/funasr-upload:/tmp            # 音频临时文件
+    shm_size: "2gb"                         # PyTorch 数据加载需要
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    restart: unless-stopped
+
+volumes:
+  funasr-cache:
